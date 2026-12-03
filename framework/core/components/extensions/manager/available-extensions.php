@@ -490,6 +490,19 @@ $extensions = [
             ],
         ],
     ],
+    'languages' => [
+        'display'     => true,
+        'parent'      => null,
+        'name'        => __('Languages', 'fw'),
+        'description' => __('Run the site in several languages: a language for every page and post, linked translations, /fr/-style addresses, hreflang, translated menus and a Language Switcher element.', 'fw'),
+        'thumbnail'   => $thumbnails_uri . '/languages.svg',
+        'download'    => [
+            'source' => 'github',
+            'opts'   => [
+                'user_repo' => $github_account . '/UnysonPlus-Languages-Extension',
+            ],
+        ],
+    ],
 	'events' => [
         'display'     => true,
         'parent'      => null,

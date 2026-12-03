@@ -290,8 +290,8 @@ if ( ! function_exists( 'unysonplus_arbitrary_spacing_rule' ) ) :
 			'mx' => array( 'margin-left', 'margin-right' ), 'my' => array( 'margin-top', 'margin-bottom' ),
 			'ms' => array( 'margin-inline-start' ), 'me' => array( 'margin-inline-end' ),
 		);
-		static $bpmin = array( 'sm' => 576, 'md' => 768, 'lg' => 992, 'xl' => 1200, 'xxl' => 1400 );
-		if ( ! preg_match( '/^((?:m|p)(?:x|y|t|b|s|e|l|r)?)(?:-(sm|md|lg|xl|xxl))?-\[([0-9.]+(?:px|rem|em|%|vw|vh))\]$/', $cls, $m ) ) {
+		static $bpmin = array( 'sm' => 576, 'md' => 768, 'lg' => 992, 'xl' => 1200, 'xxl' => 1400, 'xxxl' => 1920 );
+		if ( ! preg_match( '/^((?:m|p)(?:x|y|t|b|s|e|l|r)?)(?:-(sm|md|lg|xl|xxl|xxxl))?-\[([0-9.]+(?:px|rem|em|%|vw|vh))\]$/', $cls, $m ) ) {
 			return '';
 		}
 		$prefix = $m[1];
@@ -302,7 +302,8 @@ if ( ! function_exists( 'unysonplus_arbitrary_spacing_rule' ) ) :
 		foreach ( $props[ $prefix ] as $p ) { $decl .= $p . ':' . $value . ' !important;'; }
 		$rule = '.' . unysonplus_css_escape_selector( $cls ) . '{' . $decl . '}';
 		if ( $bp !== '' && isset( $bpmin[ $bp ] ) ) {
-			$rule = '@media (min-width:' . $bpmin[ $bp ] . 'px){' . $rule . '}';
+			$min  = function_exists( 'fw_breakpoint_min' ) && fw_breakpoint_min( $bp ) > 0 ? fw_breakpoint_min( $bp ) : $bpmin[ $bp ]; // the shared map (breakpoints.php)
+			$rule = '@media (min-width:' . $min . 'px){' . $rule . '}';
 		}
 		return $rule;
 	}
@@ -328,8 +329,8 @@ if ( ! function_exists( 'unysonplus_build_arbitrary_spacing_css' ) ) :
 			}
 			foreach ( $node as $k => $v ) {
 				if ( is_string( $k ) && in_array( $k, $spacing_keys, true ) && is_array( $v )
-					&& ( isset( $v['base'] ) || isset( $v['md'] ) || isset( $v['lg'] ) ) ) {
-					foreach ( array( 'base' => '', 'md' => 'md', 'lg' => 'lg' ) as $layer => $bp ) {
+					&& array_intersect( array( 'base', 'sm', 'md', 'lg', 'xl', 'xxl', 'xxxl' ), array_keys( $v ) ) ) {
+					foreach ( array_map( function ( $i ) { return ltrim( $i, '-' ); }, function_exists( 'fw_breakpoint_layers' ) ? fw_breakpoint_layers() : array( 'base' => '', 'md' => '-md', 'lg' => '-lg', 'xl' => '-xl' ) ) as $layer => $bp ) { // breakpoints.php
 						$raw = isset( $v[ $layer ] ) ? (string) $v[ $layer ] : '';
 						if ( $raw === '' || ! preg_match( $arb_base, $raw ) ) { continue; }
 						$cls = ( $bp === '' ) ? $raw : preg_replace( '/^((?:m|p)(?:x|y|t|b|s|e|l|r)?)-/', '${1}-' . $bp . '-', $raw, 1 );

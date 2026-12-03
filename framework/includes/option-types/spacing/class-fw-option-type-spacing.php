@@ -50,6 +50,17 @@ class Fw_Option_Type_Spacing extends FW_Option_Type {
 		'xl'   => 'xl',
 	);
 
+	/** Every tier above base a value may carry (breakpoints.php); sm / xxl / xxxl only with More screen sizes. */
+	const ALL_TIERS = array( 'sm', 'md', 'lg', 'xl', 'xxl', 'xxxl' );
+
+	/** The device layers this site edits: key => utility infix ('' = base). */
+	private function active_devices() {
+		$out = array( 'base' => '' );
+		$act = function_exists( 'fw_breakpoints_active' ) ? fw_breakpoints_active() : array_keys( self::DEVICES );
+		foreach ( $act as $k ) { if ( 'base' !== $k ) { $out[ $k ] = $k; } }
+		return $out;
+	}
+
 	public function get_type() {
 		return 'spacing';
 	}
@@ -201,7 +212,12 @@ class Fw_Option_Type_Spacing extends FW_Option_Type {
 		}
 
 		$saved_adv = ( isset( $saved['advanced'] ) && is_array( $saved['advanced'] ) ) ? $saved['advanced'] : array();
-		foreach ( array( 'md', 'lg', 'xl' ) as $dev ) {
+		$empty     = array( 'all' => '', 'top' => '', 'right' => '', 'bottom' => '', 'left' => '' );
+		foreach ( self::ALL_TIERS as $dev ) {
+			if ( ! isset( $value['advanced'][ $dev ] ) ) {
+				if ( empty( $saved_adv[ $dev ] ) ) { continue; } // an extra tier only when it was saved
+				$value['advanced'][ $dev ] = array( 'margin' => $empty, 'padding' => $empty );
+			}
 			foreach ( array( 'margin', 'padding' ) as $section ) {
 				if ( isset( $saved_adv[ $dev ][ $section ] ) && is_array( $saved_adv[ $dev ][ $section ] ) ) {
 					$value['advanced'][ $dev ][ $section ] = array_merge(
@@ -357,7 +373,20 @@ class Fw_Option_Type_Spacing extends FW_Option_Type {
 				<?php echo fw_render_device_tabs( $option['attr']['id'] ); ?>
 			</div>
 			<div class="fw-option-spacing-panels">
-				<?php foreach ( self::DEVICES as $key => $bp ) :
+				<?php
+				$active_devs = $this->active_devices();
+				$all_devs    = array( 'base' => '' );
+				foreach ( self::ALL_TIERS as $t ) { $all_devs[ $t ] = $t; }
+				foreach ( $all_devs as $key => $bp ) :
+					// A tier this site does not edit (More screen sizes off) has no tab; a value saved for it while it was
+					// on rides along in a hidden panel so saving does not delete it.
+					$kept = ! isset( $active_devs[ $key ] );
+					if ( $kept ) {
+						$kv = isset( $value['advanced'][ $key ] ) ? $value['advanced'][ $key ] : array();
+						$has = false;
+						foreach ( (array) $kv as $sec ) { foreach ( (array) $sec as $slotv ) { if ( '' !== (string) $slotv ) { $has = true; } } }
+						if ( ! $has ) { continue; }
+					}
 					// Resolve this device layer's section values + prefixes.
 					if ( $key === 'base' ) {
 						$layer_values     = $value;                          // margin / padding at top level
@@ -369,7 +398,11 @@ class Fw_Option_Type_Spacing extends FW_Option_Type {
 						$sec_id_segment   = 'advanced-' . $key . '-';        // {id}-advanced-md-{section}-
 					}
 					?>
+					<?php if ( $kept ) : ?>
+					<div class="fw-option-spacing-panel fw-option-spacing-panel--kept" data-fw-device-kept="<?php echo esc_attr( $key ); ?>" hidden>
+					<?php else : ?>
 					<div class="fw-option-spacing-panel<?php echo ( $key === 'base' ) ? ' is-active' : ''; ?>" data-fw-device-panel="<?php echo esc_attr( $key ); ?>">
+					<?php endif; ?>
 						<?php foreach ( $sections as $section => $section_label ) :
 							if ( $mode === 'margin'  && $section !== 'margin' )  { continue; }
 							if ( $mode === 'padding' && $section !== 'padding' ) { continue; }
@@ -442,12 +475,21 @@ class Fw_Option_Type_Spacing extends FW_Option_Type {
 
 		// Per-device overrides (md / lg / xl).
 		$input_adv = ( isset( $input_value['advanced'] ) && is_array( $input_value['advanced'] ) ) ? $input_value['advanced'] : array();
-		foreach ( array( 'md', 'lg', 'xl' ) as $dev ) {
+		foreach ( self::ALL_TIERS as $dev ) {
+			if ( ! isset( $out['advanced'][ $dev ] ) && empty( $input_adv[ $dev ] ) ) { continue; } // extra tiers only when sent
 			foreach ( $sections as $section ) {
 				if ( isset( $input_adv[ $dev ][ $section ] ) ) {
 					$out['advanced'][ $dev ][ $section ] = $this->parse_section( $input_adv[ $dev ][ $section ] );
 				}
 			}
+		}
+
+		// Keep the value's four-tier shape: an extra tier (sm / xxl / xxxl) with nothing set is not stored.
+		foreach ( array( 'sm', 'xxl', 'xxxl' ) as $dev ) {
+			if ( ! isset( $out['advanced'][ $dev ] ) ) { continue; }
+			$has = false;
+			foreach ( (array) $out['advanced'][ $dev ] as $sec ) { foreach ( (array) $sec as $slotv ) { if ( '' !== (string) $slotv ) { $has = true; } } }
+			if ( ! $has ) { unset( $out['advanced'][ $dev ] ); }
 		}
 
 		return $out;

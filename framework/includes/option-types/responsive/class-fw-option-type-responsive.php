@@ -49,7 +49,15 @@ class Fw_Option_Type_Responsive extends FW_Option_Type {
 	 * Per-device layers. key = device-tabs panel token; the Bootstrap infix a
 	 * consumer would use is '' (base), 'md', 'lg', 'xl' (≥768 / ≥992 / ≥1200).
 	 */
-	const DEVICES = array( 'base', 'md', 'lg', 'xl' );
+	const DEVICES = array( 'base', 'sm', 'md', 'lg', 'xl', 'xxl', 'xxxl' );
+
+	/** The four tiers every value carries (the extra ones are saved only when set). */
+	const CORE = array( 'base', 'md', 'lg', 'xl' );
+
+	/** The tiers this site edits (breakpoints.php: the core four, plus sm / xxl / xxxl with More screen sizes). */
+	private function active() {
+		return function_exists( 'fw_breakpoints_active' ) ? fw_breakpoints_active() : self::CORE;
+	}
 
 	public function get_type() {
 		return 'responsive';
@@ -83,7 +91,7 @@ class Fw_Option_Type_Responsive extends FW_Option_Type {
 	 */
 	private function devices( $option ) {
 		$want = ( isset( $option['devices'] ) && is_array( $option['devices'] ) ) ? array_values( array_intersect( self::DEVICES, $option['devices'] ) ) : array();
-		return $want ? $want : self::DEVICES;
+		return $want ? $want : $this->active();
 	}
 
 	/**
@@ -91,7 +99,7 @@ class Fw_Option_Type_Responsive extends FW_Option_Type {
 	 */
 	protected function _get_defaults() {
 		return array(
-			'value' => array( 'base' => '', 'md' => '', 'lg' => '', 'xl' => '' ),
+			'value' => array_fill_keys( self::CORE, '' ),
 			'inner' => array( 'type' => 'short-select', 'choices' => array() ),
 		);
 	}
@@ -103,7 +111,7 @@ class Fw_Option_Type_Responsive extends FW_Option_Type {
 	 * which stays '' here and inherits `lg` downstream — no migration needed.
 	 */
 	private function normalize_value( $saved ) {
-		$out = array( 'base' => '', 'md' => '', 'lg' => '', 'xl' => '' );
+		$out = array_fill_keys( self::DEVICES, '' );
 
 		if ( is_array( $saved ) ) {
 			$has_device_key = false;
@@ -165,8 +173,24 @@ class Fw_Option_Type_Responsive extends FW_Option_Type {
 				// the main Image field owns desktop and this option only overrides smaller
 				// screens.
 				$devices = $this->devices( $option );
+				$active  = $this->active();
 				foreach ( self::DEVICES as $key ) :
 					$panel_val = isset( $value[ $key ] ) ? $value[ $key ] : '';
+					if ( ! in_array( $key, $active, true ) ) :
+						// A tier this site does not edit (More screen sizes is off): no tab, but a value saved while it
+						// was on rides along in a hidden panel, so saving the element does not delete it.
+						if ( '' === $panel_val || array() === $panel_val ) { continue; }
+						?>
+						<div class="fw-option-responsive-panel fw-option-responsive-panel--kept" data-fw-device-kept="<?php echo esc_attr( $key ); ?>" hidden>
+							<?php echo fw()->backend->option_type( $inner['type'] )->render(
+								$key,
+								array_merge( $inner, array( 'value' => $panel_val ) ),
+								array( 'id_prefix' => $id_prefix, 'name_prefix' => $name_prefix, 'value' => $panel_val )
+							); ?>
+						</div>
+						<?php
+						continue;
+					endif;
 					if ( ! in_array( $key, $devices, true ) ) :
 						?>
 						<div class="fw-option-responsive-panel fw-option-responsive-panel--off<?php echo ( $key === 'base' ) ? ' is-active' : ''; ?>" data-fw-device-panel="<?php echo esc_attr( $key ); ?>">
@@ -211,13 +235,21 @@ class Fw_Option_Type_Responsive extends FW_Option_Type {
 
 		$inner     = $this->inner_option( $option );
 		$inner_opt = array_merge( $inner, array( 'value' => '' ) );
-		$out       = array( 'base' => '', 'md' => '', 'lg' => '', 'xl' => '' );
+		$out       = array_fill_keys( self::CORE, '' );
 		$devices   = $this->devices( $option );
+		$active    = $this->active();
 
 		foreach ( self::DEVICES as $k ) {
-			if ( isset( $input_value[ $k ] ) && in_array( $k, $devices, true ) ) {
-				$out[ $k ] = fw()->backend->option_type( $inner['type'] )
+			// An inactive tier only comes back from its hidden "kept" panel; take it as it is.
+			$editable = in_array( $k, $devices, true ) || ! in_array( $k, $active, true );
+			if ( isset( $input_value[ $k ] ) && $editable ) {
+				$v = fw()->backend->option_type( $inner['type'] )
 					->get_value_from_input( $inner_opt, $input_value[ $k ] );
+				// The extra tiers are stored only when set, so a value keeps its four-key shape on most sites.
+				$blank = ( '' === $v || array() === $v || null === $v || ( is_array( $v ) && array_key_exists( 'value', $v ) && '' === (string) $v['value'] && count( $v ) <= 2 ) );
+				if ( in_array( $k, self::CORE, true ) || ! $blank ) {
+					$out[ $k ] = $v;
+				}
 			}
 		}
 

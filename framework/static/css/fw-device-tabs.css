@@ -51,6 +51,20 @@
 	line-height: 18px;
 }
 
+/* The extra tiers (More screen sizes): a turned phone for Phone landscape, a small badge for Wide / Full HD. */
+.fw-device-tabs .fw-device-tab { position: relative; }
+.fw-device-tabs .fw-device-tab .fw-device-tab__landscape { transform: rotate(90deg); }
+.fw-device-tabs .fw-device-tab .fw-device-tab__badge {
+	position: absolute;
+	right: 1px;
+	bottom: 0;
+	font-size: 8px;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -.02em;
+	pointer-events: none;
+}
+
 /* Per-device panels: only the active one is visible. */
 .fw-device-host [data-fw-device-panel] {
 	display: none;

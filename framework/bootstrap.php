@@ -137,6 +137,8 @@ if (defined('FW')) {
             }
             require $dir . '/includes/presets.php';
             require $dir . '/includes/css-tokens.php';
+            require $dir . '/includes/breakpoints.php';
+            require $dir . '/includes/breakpoints-css.php';
             require $dir . '/includes/device-tabs.php';
             require $dir . '/includes/dynamic-css.php';
             require $dir . '/includes/dynamic-content/class-fw-dynamic-content.php';

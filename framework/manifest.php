@@ -2,10 +2,20 @@
 
 $manifest = array();
 $manifest['name'] = __('Unyson+', 'fw');
-$manifest['version']    = '3.0.73';
+$manifest['version']    = '3.0.74';
 
 /**
  * Changelog
+ * 3.0.74 - More screen sizes, colour modes, reusable classes and languages. Core adds an
+ *          optional seven-tier breakpoint map (phone landscape, large and full-HD screens on top
+ *          of the usual three), with device tabs in the responsive and spacing options and in the
+ *          Live Editor; Colour Modes (named palettes switched per section, page or site); Style
+ *          Classes (named, stackable style sets in Theme Settings, with a Classes panel in the
+ *          Live Editor). Also ships the new Languages extension (a language per page, linked
+ *          translations, /fr/-style addresses, hreflang, translated menus, a Language Switcher),
+ *          whole-page A/B tests with Keep A / Keep B in Visitor Insights, a Get started checklist
+ *          in the Live Editor, and phone layout fixes for the Motion Gallery and its options.
+ *
  * 3.0.73 - Design tools on the canvas, working together, and motion that converts. Ships
  *          Shortcodes 1.16.27, Live Editor 0.3.35, AI Assistant 1.0.64, Snippets 1.0.28,
  *          Site Converter 1.12.13 and Animation Engine 1.5.41. Core adds the vector-svg option

@@ -35,12 +35,27 @@ if ( ! function_exists( 'fw_device_tabs_definition' ) ) :
 	 * @return array
 	 */
 	function fw_device_tabs_definition() {
-		return array(
-			array( 'key' => 'xl',   'device' => 'xl', 'icon' => 'desktop',    'label' => __( 'Large Desktop (≥ 1200px)', 'fw' ) ),
-			array( 'key' => 'lg',   'device' => 'lg', 'icon' => 'laptop',     'label' => __( 'Desktop (≥ 992px)', 'fw' ) ),
-			array( 'key' => 'md',   'device' => 'md', 'icon' => 'tablet',     'label' => __( 'Tablet (≥ 768px)',  'fw' ) ),
-			array( 'key' => 'base', 'device' => 'sm', 'icon' => 'smartphone', 'label' => __( 'Phone (base — applies to all unless overridden)', 'fw' ) ),
+		// Built from the shared map (breakpoints.php): the four core tiers, plus Phone landscape / Wide / Full HD
+		// when the site turns on More screen sizes. `device` is the builder's global device slug the tab follows
+		// (the extra tiers have their own: sml / xxl / xxxl).
+		$px   = function ( $k, $fallback ) { return function_exists( 'fw_breakpoint_min' ) ? fw_breakpoint_min( $k ) : $fallback; };
+		$keys = function_exists( 'fw_breakpoints_active' ) ? fw_breakpoints_active() : array( 'base', 'md', 'lg', 'xl' );
+		$all  = array(
+			'xxxl' => array( 'key' => 'xxxl', 'device' => 'xxxl', 'icon' => 'desktop',    'badge' => 'HD', 'label' => sprintf( __( 'Full HD (≥ %dpx)', 'fw' ), $px( 'xxxl', 1920 ) ) ),
+			'xxl'  => array( 'key' => 'xxl',  'device' => 'xxl',  'icon' => 'desktop',    'badge' => 'W',  'label' => sprintf( __( 'Wide (≥ %dpx)', 'fw' ), $px( 'xxl', 1400 ) ) ),
+			'xl'   => array( 'key' => 'xl',   'device' => 'xl',   'icon' => 'desktop',    'badge' => '',   'label' => sprintf( __( 'Large Desktop (≥ %dpx)', 'fw' ), $px( 'xl', 1200 ) ) ),
+			'lg'   => array( 'key' => 'lg',   'device' => 'lg',   'icon' => 'laptop',     'badge' => '',   'label' => sprintf( __( 'Desktop (≥ %dpx)', 'fw' ), $px( 'lg', 992 ) ) ),
+			'md'   => array( 'key' => 'md',   'device' => 'md',   'icon' => 'tablet',     'badge' => '',   'label' => sprintf( __( 'Tablet (≥ %dpx)', 'fw' ), $px( 'md', 768 ) ) ),
+			'sm'   => array( 'key' => 'sm',   'device' => 'sml',  'icon' => 'smartphone', 'badge' => '',   'label' => sprintf( __( 'Phone landscape (≥ %dpx)', 'fw' ), $px( 'sm', 576 ) ), 'landscape' => true ),
+			'base' => array( 'key' => 'base', 'device' => 'sm',   'icon' => 'smartphone', 'badge' => '',   'label' => __( 'Phone (base — applies to all unless overridden)', 'fw' ) ),
 		);
+		$out = array();
+		foreach ( $all as $k => $tab ) {
+			if ( in_array( $k, $keys, true ) ) {
+				$out[] = $tab;
+			}
+		}
+		return $out;
 	}
 endif;
 
@@ -62,7 +77,8 @@ if ( ! function_exists( 'fw_render_device_tabs' ) ) :
 				. ' data-device="' . esc_attr( $tab['device'] ) . '"'
 				. ' title="' . esc_attr( $tab['label'] ) . '"'
 				. ' aria-label="' . esc_attr( $tab['label'] ) . '">'
-				. '<span class="dashicons dashicons-' . esc_attr( $tab['icon'] ) . '"></span>'
+				. '<span class="dashicons dashicons-' . esc_attr( $tab['icon'] ) . ( ! empty( $tab['landscape'] ) ? ' fw-device-tab__landscape' : '' ) . '"></span>'
+				. ( ! empty( $tab['badge'] ) ? '<small class="fw-device-tab__badge" aria-hidden="true">' . esc_html( $tab['badge'] ) . '</small>' : '' )
 				. '</button>';
 		}
 		$html .= '</div>';

@@ -112,3 +112,24 @@ if ( ! function_exists( 'unysonplus_resolve_preset_color' ) ) :
 		return isset( $map[ $slug ] ) ? $map[ $slug ] : '';
 	}
 endif;
+
+if ( ! function_exists( 'unysonplus_resolve_preset_color_css' ) ) :
+	/**
+	 * Like unysonplus_resolve_preset_color(), but a palette colour comes back as `var(--color-{slug}, #hex)` for use
+	 * in generated CSS: it renders the same, and follows a Colour Mode (8d) that re-binds the palette. A custom
+	 * colour or a hex stays literal. Use the literal resolver where a real colour value is needed (block style
+	 * variations, colour maths).
+	 */
+	function unysonplus_resolve_preset_color_css( $v ) {
+		$map = function_exists( 'unysonplus_color_preset_slug_map' ) ? unysonplus_color_preset_slug_map() : array();
+		if ( is_array( $v ) ) {
+			$custom = isset( $v['custom'] ) ? trim( (string) $v['custom'] ) : '';
+			if ( $custom !== '' ) { return $custom; }
+			$v = isset( $v['predefined'] ) ? trim( (string) $v['predefined'] ) : '';
+		}
+		$v = (string) $v;
+		if ( $v === '' || $v[0] === '#' ) { return $v; }
+		$slug = isset( $map[ $v ] ) ? $v : preg_replace( '/^(text|bg|background|border|btn)-/', '', $v );
+		return isset( $map[ $slug ] ) ? 'var(--color-' . $slug . ',' . $map[ $slug ] . ')' : '';
+	}
+endif;

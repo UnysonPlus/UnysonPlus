@@ -24,8 +24,21 @@
 (function ($, fwe) {
 	'use strict';
 
-	var DEVICE_TO_KEY = { sm: 'base', md: 'md', lg: 'lg', xl: 'xl' };
-	var KEY_TO_DEVICE = { base: 'sm', md: 'md', lg: 'lg', xl: 'xl' };
+	// The extra tiers (More screen sizes, breakpoints.php) have their own slugs: sml = Phone landscape (`sm` is the
+	// builder's phone slug), xxl = Wide, xxxl = Full HD.
+	var DEVICE_TO_KEY = { sm: 'base', sml: 'sm', md: 'md', lg: 'lg', xl: 'xl', xxl: 'xxl', xxxl: 'xxxl' };
+	var KEY_TO_DEVICE = { base: 'sm', sm: 'sml', md: 'md', lg: 'lg', xl: 'xl', xxl: 'xxl', xxxl: 'xxxl' };
+	// A tier a host has no tab for (the global toggle is on Wide but this option has four tabs) shows the
+	// nearest smaller tier it does have: the value that applies there, mobile-first.
+	var ORDER = [ 'base', 'sm', 'md', 'lg', 'xl', 'xxl', 'xxxl' ];
+	function nearestKey($host, key) {
+		var $tabs = tabsFor($host).find('.fw-device-tab');
+		if (!$tabs.length) { return key; }
+		for (var i = ORDER.indexOf(key); i >= 0; i--) {
+			if ($tabs.filter('[data-fw-device-key="' + ORDER[i] + '"]').length) { return ORDER[i]; }
+		}
+		return 'base';
+	}
 
 	// Resolve the key the builder is currently previewing (defaults to desktop,
 	// matching device-preview.js's own 'lg' default).
@@ -47,6 +60,7 @@
 
 	function activate($host, key) {
 		if (!KEY_TO_DEVICE[key]) { key = 'base'; }
+		key = nearestKey($host, key);
 
 		tabsFor($host).find('.fw-device-tab')
 			.removeClass('is-active')
@@ -63,7 +77,9 @@
 	// re-fires the event). Returns true if a toolbar button was found+clicked.
 	function syncGlobal(device) {
 		var $btn = $('.fw-device-preview .fw-device-btn[data-device="' + device + '"]');
-		if (!$btn.length || $btn.hasClass('active')) { return false; }
+		// No builder toolbar (the Live Editor): announce the tab, so its canvas moves to that screen size.
+		if (!$btn.length) { $(document).trigger('fw:device-tab', [device]); return false; }
+		if ($btn.hasClass('active')) { return false; }
 		$btn.trigger('click');
 		return true;
 	}

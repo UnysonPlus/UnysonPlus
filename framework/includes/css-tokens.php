@@ -489,7 +489,10 @@ if ( ! function_exists( 'unysonplus_build_presets_css_string' ) ) :
 		// colour — e.g. the block style variations published from the Section Styles — share
 		// ONE implementation and cannot drift apart. Kept as a closure so the call sites below
 		// are untouched.
+		// Palette colours come out as var(--color-{slug}, #hex) so preset-styled buttons, boxes, tables and section
+		// styles follow a Colour Mode (8d); identical rendering when no mode applies.
 		$resolve_btn_color = function ( $v ) {
+			if ( function_exists( 'unysonplus_resolve_preset_color_css' ) ) { return unysonplus_resolve_preset_color_css( $v ); }
 			return function_exists( 'unysonplus_resolve_preset_color' ) ? unysonplus_resolve_preset_color( $v ) : '';
 		};
 		$button_extra_css = $text_style_extra_css; // freeform per-preset custom CSS (seeded with Text Style Custom CSS), appended at assembly
@@ -1710,6 +1713,13 @@ if ( ! function_exists( 'unysonplus_build_presets_css_string' ) ) :
 			$responsive_spacing[768]  = $build_spacing( 'md' );
 			$responsive_spacing[992]  = $build_spacing( 'lg' );
 			$responsive_spacing[1200] = $build_spacing( 'xl' );
+			// More screen sizes (breakpoints.php): Phone landscape / Wide / Full HD, only when the site edits them.
+			// Keyed by width, so the emitter's ksort puts Phone landscape before Tablet (mobile-first).
+			if ( function_exists( 'fw_breakpoints_more_enabled' ) && fw_breakpoints_more_enabled() ) {
+				foreach ( array( 'sm', 'xxl', 'xxxl' ) as $xt ) {
+					$responsive_spacing[ fw_breakpoint_min( $xt ) ] = $build_spacing( $xt );
+				}
+			}
 		}
 
 		// --- Gap scale -> CSS variables + row gutter override machinery ---
@@ -1824,6 +1834,18 @@ if ( ! function_exists( 'unysonplus_build_presets_css_string' ) ) :
 				$responsive_spacing[768][ ".section--gap-y-md-{$slug} .row, .section--gap-y-md-{$slug} .fw-row" ] = "--bs-gutter-y:{$var};";
 				$responsive_spacing[992][ ".section--gap-y-lg-{$slug} .row, .section--gap-y-lg-{$slug} .fw-row" ] = "--bs-gutter-y:{$var};";
 				$responsive_spacing[1200][ ".section--gap-y-xl-{$slug} .row, .section--gap-y-xl-{$slug} .fw-row" ] = "--bs-gutter-y:{$var};";
+				// The same gap classes for Phone landscape / Wide / Full HD (More screen sizes, breakpoints.php).
+				if ( function_exists( 'fw_breakpoints_more_enabled' ) && fw_breakpoints_more_enabled() ) {
+					foreach ( array( 'sm', 'xxl', 'xxxl' ) as $xt ) {
+						$xw = fw_breakpoint_min( $xt );
+						if ( ! isset( $responsive_spacing[ $xw ] ) ) { $responsive_spacing[ $xw ] = array(); }
+						$responsive_spacing[ $xw ][ ".fw-gap-{$xt}-{$slug}, .sc-cgap-{$xt}-{$slug}" ] = "gap:{$var} !important;--fw-flex-gap:{$var};";
+						$responsive_spacing[ $xw ][ ".fw-gap-{$xt}-{$slug} > *, .sc-cgap-{$xt}-{$slug} > *" ] = "--fw-parent-gap:{$var};";
+						$responsive_spacing[ $xw ][ ".section--gap-{$xt}-{$slug} .row, .section--gap-{$xt}-{$slug} .fw-row" ] = "--bs-gutter-x:{$var};--bs-gutter-y:{$var};";
+						$responsive_spacing[ $xw ][ ".section--gap-x-{$xt}-{$slug} .row, .section--gap-x-{$xt}-{$slug} .fw-row" ] = "--bs-gutter-x:{$var};";
+						$responsive_spacing[ $xw ][ ".section--gap-y-{$xt}-{$slug} .row, .section--gap-y-{$xt}-{$slug} .fw-row" ] = "--bs-gutter-y:{$var};";
+					}
+				}
 			}
 
 			// Site-wide default gutter on every .row. Resolve the three fields
@@ -1917,6 +1939,17 @@ if ( ! function_exists( 'unysonplus_build_presets_css_string' ) ) :
 			if ( ! empty( $button_extra_css ) ) { $css .= trim( $button_extra_css ); }
 		}
 
+		// Classes (8f): after every preset rule, so a class beats a preset and an element's own settings beat both.
+		if ( function_exists( 'unysonplus_style_classes_css' ) ) {
+			$css .= unysonplus_style_classes_css();
+		}
+
+		// Colour Modes (8d): each mode re-binds the palette / surface variables for :root[data-fw-mode], .fw-mode-{slug}
+		// and (the Dark mode) the visitor's toggle or device setting. After the tokens, before the site's Custom CSS.
+		if ( function_exists( 'unysonplus_color_modes_css' ) ) {
+			$css .= unysonplus_color_modes_css();
+		}
+
 		// Append site-wide Custom CSS last so it can override any preset rule.
 		if ( $global_extra !== '' ) {
 			$css .= ( $pretty ? "\n" : '' ) . $global_extra;
@@ -1934,11 +1967,13 @@ if ( ! function_exists( 'unysonplus_preset_css_hash' ) ) :
 	 */
 	function unysonplus_preset_css_hash() {
 		$inputs = array(
-			'schema'    => 25, // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
+			'schema'    => 28, // 28: Classes (8f); // 26-27: Colour Modes (8d), palette colours in preset CSS as var(); // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
 			'pretty'    => defined( 'WP_DEBUG' ) && WP_DEBUG,
 			'global'    => (string) apply_filters( 'unysonplus_global_css', '' ),
 			'fonts'     => function_exists( 'unysonplus_get_font_size_presets' )    ? unysonplus_get_font_size_presets()    : array(),
 			'colors'    => function_exists( 'unysonplus_get_color_presets' )        ? unysonplus_get_color_presets()        : array(),
+			'modes'     => function_exists( 'unysonplus_get_color_modes' )          ? unysonplus_get_color_modes()          : array(),
+			'classes'   => function_exists( 'unysonplus_get_style_classes' )        ? unysonplus_get_style_classes()        : array(),
 			'btn_color' => function_exists( 'unysonplus_get_button_color_presets' ) ? unysonplus_get_button_color_presets() : array(),
 			'border'    => function_exists( 'unysonplus_get_border_presets' )       ? unysonplus_get_border_presets()       : array(),
 			'table'     => function_exists( 'unysonplus_get_table_presets' )        ? unysonplus_get_table_presets()        : array(),
