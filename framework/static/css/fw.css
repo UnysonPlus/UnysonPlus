@@ -3271,29 +3271,17 @@ body.rtl .fw-modal .fw-options-tabs-wrapper > .fw-options-tabs-contents > .fw-in
 	padding-right: 25px;
 }
 
-.fw-modal .fw-options-tabs-first-level > .fw-options-tabs-list ul li a.nav-tab {
-	background-color: #f1f1f1;
-}
-
-.fw-modal .fw-options-tabs-first-level > .fw-options-tabs-list ul li a.nav-tab:hover {
-	background-color: #f8f8f8;
-}
-
-.fw-modal .fw-options-tabs-first-level > .fw-options-tabs-list ul li.ui-state-active a.nav-tab {
-	position: relative;
-}
-
-.fw-modal .fw-options-tabs-first-level > .fw-options-tabs-list ul li.ui-state-active a.nav-tab:after {
-	position: absolute;
-	left: 0;
-	bottom: -1px;
-	display: block;
-	content: '';
-	width: 100%;
-	height: 1px;
-	background: #fff;
-	border-right: 1px solid #ccc;
-}
+/* The first-level option tabs inside the element options modal are styled by
+   backend-options-skin.css (§ "Option tabs"): transparent inactive tabs, a single
+   hairline rail, and an active tab that breaks the rail via an opaque surface-colour
+   bottom border. The legacy rules that used to live here — a grey #f1f1f1 fill on
+   every inactive tab, a #f8f8f8 hover, and a white `::after` seam strip with a #ccc
+   right border on the active tab — were a higher-specificity `.fw-modal` override that
+   DEFEATED that skin only inside the modal, leaving the tab strip reading as grey boxes
+   with a doubled, uneven bottom seam. They are removed so the modal inherits the same
+   clean tab design as every other options screen (the skin's own comment notes it
+   replaced exactly this `::after` overlay). Only the modal tab-strip padding above is
+   kept, as it is layout rather than skin. */
 
 /* end: tabs fixes */
 

@@ -281,6 +281,20 @@ $extensions = [
         ],
     ],
 
+    'admin-skin' => [
+        'display'     => true,
+        'parent'      => null,
+        'name'        => __('Admin Skin', 'fw'),
+        'description' => __('A modern, token-driven skin for the whole WordPress admin: grouped sidebar, slim top bar, card tables, a skinned login screen, and light / dark / system modes with a per-user accent and density. The sidebar itself is editable per role. Every screen keeps working because it is still wp-admin underneath.', 'fw'),
+        'thumbnail'   => $thumbnails_uri . '/admin-skin.svg',
+        'download'    => [
+            'source' => 'github',
+            'opts'   => [
+                'user_repo' => $github_account . '/UnysonPlus-Admin-Skin-Extension',
+            ],
+        ],
+    ],
+
     'snippets' => [
         'display'     => true,
         'parent'      => null,
