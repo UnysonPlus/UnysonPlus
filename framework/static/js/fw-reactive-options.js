@@ -65,10 +65,15 @@ fw.options = (function($, currentFwOptions) {
 	 * // TODO: provide a way to empty cache for a specific set of options???
 	 */
 	var htmlCache = {};
+	// Requests still on their way, by cache id: a modal opened while its
+	// prefetch is running waits for that request instead of sending a second one.
+	var htmlInFlight = {};
+	var prefetchRunning = 0;
 
 	fw.options.fetchHtml = fetchHtml;
 	fw.options.fetchHtml.getCacheEntryFor = fetchHtmlGetCacheEntryFor;
 	fw.options.fetchHtml.emptyCache = fetchHtmlEmptyCache;
+	fw.options.fetchHtml.prefetch = fetchHtmlPrefetch;
 
 	/**
 	 * A helper for getting actual values for a set of options and values.
@@ -186,7 +191,7 @@ fw.options = (function($, currentFwOptions) {
 
 		settings = Object.assign({ name_prefix: 'fw_edit_options_modal' }, settings);
 
-		var cacheId = fetchHtmlGetCacheId(options, values);
+		var cacheId = fetchHtmlGetCacheId(options, values, settings);
 
 		if (typeof htmlCache[cacheId] !== 'undefined') {
 			// Resolve with the full response too, so a cache hit behaves exactly
@@ -194,6 +199,15 @@ fw.options = (function($, currentFwOptions) {
 			promise.resolve(htmlCache[cacheId].html, htmlCache[cacheId].response);
 			return promise;
 		}
+
+		if (htmlInFlight[cacheId]) {
+			return htmlInFlight[cacheId];
+		}
+
+		htmlInFlight[cacheId] = promise;
+		promise.always(function () {
+			delete htmlInFlight[cacheId];
+		});
 
 		$.ajax({
 			url: ajaxurl,
@@ -205,6 +219,9 @@ fw.options = (function($, currentFwOptions) {
 				values: JSON.stringify(
 					typeof values == 'undefined' ? {} : values
 				),
+				// Only the first tab of each tab set (an options modal fetches the
+				// others when they are opened); see backend-options.js.
+				remote_tabs: settings.remote_tabs ? 1 : 0,
 				data: {
 					name_prefix: settings.name_prefix,
 					id_prefix: settings.name_prefix.replace(/_/g, '-') + '-',
@@ -229,8 +246,8 @@ fw.options = (function($, currentFwOptions) {
 		return promise;
 	}
 
-	function fetchHtmlGetCacheEntryFor(options, values) {
-		var entry = htmlCache[fetchHtmlGetCacheId(options, values)];
+	function fetchHtmlGetCacheEntryFor(options, values, settings) {
+		var entry = htmlCache[fetchHtmlGetCacheId(options, values, settings)];
 		// keep the documented return shape (the HTML string)
 		return entry ? entry.html : undefined;
 	}
@@ -239,11 +256,36 @@ fw.options = (function($, currentFwOptions) {
 		htmlCache = {};
 	}
 
-	function fetchHtmlGetCacheId(options, values) {
+	/**
+	 * Build an options panel ahead of time (the page builder calls this when the
+	 * pointer rests on an element), so the modal opens from the cache. The server
+	 * render is most of a panel's first-open time. At most two prefetches run at
+	 * once, so sweeping the pointer over a page does not queue a request per
+	 * element; a skipped one simply loads on click as before.
+	 */
+	function fetchHtmlPrefetch(options, values, settings) {
+		var cacheId = fetchHtmlGetCacheId(options, values, settings);
+
+		if (typeof htmlCache[cacheId] !== 'undefined' || htmlInFlight[cacheId]) {
+			return;
+		}
+
+		if (prefetchRunning >= 2) {
+			return;
+		}
+
+		prefetchRunning++;
+		fetchHtml(options, values, settings).always(function () {
+			prefetchRunning--;
+		});
+	}
+
+	function fetchHtmlGetCacheId(options, values, settings) {
 		return fw.md5(
 			JSON.stringify(options) +
 				'~' +
-				JSON.stringify(typeof values == 'undefined' ? {} : values)
+				JSON.stringify(typeof values == 'undefined' ? {} : values) +
+				(settings && settings.remote_tabs ? '~remote' : '')
 		);
 	}
 

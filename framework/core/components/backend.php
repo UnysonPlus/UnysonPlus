@@ -1367,8 +1367,17 @@ final class _FW_Component_Backend {
 			$data = $_POST['data'] ?? [];
 		}
 
+		// Remote tabs: an options modal asks for only the first tab of each tab
+		// set; the other tabs come back empty and are fetched when opened
+		// (backend-options.js). Builds a fraction of the panel, so it opens faster.
+		$GLOBALS['fw_backend_options_remote_tabs'] = !empty($_POST['remote_tabs']);
+
+		$html = fw()->backend->render_options($options, $values, $data);
+
+		$GLOBALS['fw_backend_options_remote_tabs'] = false;
+
 		wp_send_json_success([
-			'html' => fw()->backend->render_options($options, $values, $data),
+			'html' => $html,
 			/** @since 2.6.1 */
 			'default_values' => fw_get_options_values_from_input($options, []),
 		]);

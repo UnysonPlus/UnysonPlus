@@ -172,6 +172,95 @@ jQuery(document).ready(function($){
 		});
 	})();
 
+	/**
+	 * Remote tabs. An options modal's panel arrives with only the first tab of
+	 * each tab set built; the others are empty, marked data-fw-tab-remote, and
+	 * fetched here when opened (or as soon as the pointer rests on the tab's
+	 * name). A panel is about a fifth of the size, so the modal opens faster.
+	 * Saving keeps the values of tabs that were never loaded (fw.js,
+	 * OptionsModal.getValuesFromServer).
+	 */
+	(function(){
+		var attr = 'data-fw-tab-remote';
+
+		function findTab(options, id) {
+			if (!options || typeof options !== 'object') return null;
+
+			var list = Array.isArray(options) ? options : [options];
+
+			for (var i = 0; i < list.length; i++) {
+				var entry = list[i];
+
+				if (!entry || typeof entry !== 'object') continue;
+
+				for (var key in entry) {
+					var def = entry[key];
+
+					if (!def || typeof def !== 'object') continue;
+
+					if (key === id && def.type === 'tab') return def;
+
+					if (def.options) {
+						var found = findTab(def.options, id);
+						if (found) return found;
+					}
+				}
+			}
+
+			return null;
+		}
+
+		function requestFor($panel) {
+			var modal = $panel.closest('form').data('modal'),
+				def = modal ? findTab(modal.get('options'), $panel.attr(attr)) : null;
+
+			return def ? { options: def.options, values: modal.get('values') || {} } : null;
+		}
+
+		function loadRemoteTab($panel) {
+			if (!$panel || !$panel.length || !$panel.attr(attr) || $panel.data('fwTabLoading')) return;
+
+			var req = requestFor($panel);
+
+			if (!req) return;
+
+			$panel.data('fwTabLoading', true)
+				.html('<div class="fw-options-tab-loading" style="padding:40px;text-align:center;"><span class="spinner is-active" style="float:none;margin:0;"></span></div>');
+
+			fw.options.fetchHtml(req.options, req.values, { remote_tabs: true })
+				.done(function (html) {
+					$panel.removeAttr(attr + ' data-fw-tab-ids').removeData('fwTabLoading').html(html);
+					fwEvents.trigger('fw:options:init', { $elements: $panel, lazyTabsUpdated: true });
+				})
+				.fail(function (error) {
+					$panel.removeData('fwTabLoading')
+						.html('<p class="fw-text-danger" style="padding:20px;">' + String(error) + '</p>');
+				});
+		}
+
+		fwEvents.on('fw:options:init', function (data) {
+			data.$elements.find('.fw-options-tabs-wrapper:not(.fw-remote-tabs-bound)').each(function () {
+				var $wrapper = $(this).addClass('fw-remote-tabs-bound');
+
+				$wrapper.on('tabsactivate', function (e, ui) {
+					if (ui && ui.newPanel && $(e.target).is($wrapper)) {
+						loadRemoteTab(ui.newPanel);
+					}
+				});
+
+				// Pointer resting on a tab's name: start fetching it.
+				$wrapper.children('.fw-options-tabs-list').on('mouseenter', 'a', function () {
+					var $panel = $wrapper.find(this.getAttribute('href')).first();
+
+					if ($panel.attr(attr) && !$panel.data('fwTabLoading')) {
+						var req = requestFor($panel);
+						if (req) fw.options.fetchHtml.prefetch(req.options, req.values, { remote_tabs: true });
+					}
+				});
+			});
+		});
+	})();
+
 	/** Init boxes */
 	fwEvents.on('fw:options:init', function (data) {
 		var $boxes = data.$elements.find('.fw-postbox:not(.initialized)');

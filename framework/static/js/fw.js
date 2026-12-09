@@ -2083,7 +2083,7 @@ fw.getValuesFromServer = function (data) {
 						 * introduce duplicate ids or half-initialized widgets.
 						 */
 						try {
-							fw.options.fetchHtml(view.model.get('options'), response.data.values);
+							fw.options.fetchHtml(view.model.get('options'), response.data.values, { remote_tabs: true });
 						} catch (e) {}
 
 						if (! view.model.frame.$el.hasClass('fw-options-modal-no-close')) {
@@ -2306,10 +2306,43 @@ fw.getValuesFromServer = function (data) {
 		 *     });
 		 */
 		getValuesFromServer: function (actualValues) {
-			return fw.getValuesFromServer({
+			/**
+			 * Tabs never opened in this modal were never loaded (remote tabs, see
+			 * backend-options.js), so their fields are not in the form and the
+			 * server would answer with their DEFAULTS. Put back the values those
+			 * fields already had, before any caller sees the response.
+			 */
+			var keep = [],
+				oldValues = this.get('values') || {};
+
+			if (this.content && this.content.$el) {
+				this.content.$el.find('.fw-options-tab[data-fw-tab-remote]').each(function () {
+					try {
+						keep = keep.concat(JSON.parse(this.getAttribute('data-fw-tab-ids') || '[]'));
+					} catch (e) {}
+				});
+			}
+
+			var request = fw.getValuesFromServer({
 				options: this.get('options'),
 				actualValues: actualValues
 			});
+
+			if (keep.length && request && request.done) {
+				request.done(function (response) {
+					if (!response || !response.success || !response.data || !response.data.values) {
+						return;
+					}
+
+					keep.forEach(function (id) {
+						if (Object.prototype.hasOwnProperty.call(oldValues, id)) {
+							response.data.values[id] = oldValues[id];
+						}
+					});
+				});
+			}
+
+			return request;
 		},
 		/**
 		 * @returns {Promise} jQuery promise
@@ -2330,7 +2363,8 @@ fw.getValuesFromServer = function (data) {
 
 			var promise = fw.options.fetchHtml(
 				this.get('options'),
-				typeof values == 'undefined' ? this.get('values') : values
+				typeof values == 'undefined' ? this.get('values') : values,
+				{ remote_tabs: true }
 			);
 
 			promise.then(function (html, response) {

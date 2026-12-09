@@ -6,6 +6,8 @@
  */
 
 $global_lazy_tabs = fw()->theme->get_config('lazy_tabs');
+$remote_tabs = !empty($GLOBALS['fw_backend_options_remote_tabs']);
+$tab_index = 0;
 
 ?>
 <div class="fw-options-tabs-wrapper">
@@ -38,14 +40,24 @@ $global_lazy_tabs = fw()->theme->get_config('lazy_tabs');
 						$attr['class'] = 'fw-options-tab '. $attr['class'];
 					}
 
-					if ($lazy_tabs) {
+					// A modal render with remote tabs builds only the first tab; the
+					// others are fetched when opened. data-fw-tab-ids lists the values a
+					// tab holds, so a save keeps them while the tab was never loaded.
+					$is_remote = $remote_tabs && $tab_index > 0 && !empty($tab['options']);
+
+					if ($is_remote) {
+						$attr['data-fw-tab-remote'] = $tab_id;
+						$attr['data-fw-tab-ids'] = json_encode(array_keys(fw_extract_only_options($tab['options'])));
+					} elseif ($lazy_tabs) {
 						$attr['data-fw-tab-html'] = fw()->backend->render_options(
 							$tab['options'], $values, $options_data
 						);
 					}
+
+					$tab_index++;
 				}
 				?><div <?php echo fw_attr_to_html($attr) ?>><?php
-					echo $lazy_tabs ? '' : fw()->backend->render_options($tab['options'], $values, $options_data);
+					echo ($lazy_tabs || $is_remote) ? '' : fw()->backend->render_options($tab['options'], $values, $options_data);
 				?></div><?php
 				unset($tabs[$tab_id]); // free memory after printed and not needed anymore
 			endforeach;
