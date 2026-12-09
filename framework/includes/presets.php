@@ -19,7 +19,6 @@ $fw_presets_dir = __DIR__ . '/presets/';
 require_once $fw_presets_dir . 'store.php';           // unysonplus_preset_store_get()
 require_once $fw_presets_dir . 'color-presets.php';
 require_once $fw_presets_dir . 'color-modes.php';
-require_once $fw_presets_dir . 'style-classes.php';  // Classes (8f): named styles given to elements    // Colour Modes (8d): Light / Dark / a second brand, per site, page or section
 require_once $fw_presets_dir . 'font-size-presets.php';
 require_once $fw_presets_dir . 'spacing-presets.php';  // spacing scale + gap scale + default-gap getters
 require_once $fw_presets_dir . 'button-presets.php';   // colors + sizes + hover animations + migration

@@ -1939,11 +1939,6 @@ if ( ! function_exists( 'unysonplus_build_presets_css_string' ) ) :
 			if ( ! empty( $button_extra_css ) ) { $css .= trim( $button_extra_css ); }
 		}
 
-		// Classes (8f): after every preset rule, so a class beats a preset and an element's own settings beat both.
-		if ( function_exists( 'unysonplus_style_classes_css' ) ) {
-			$css .= unysonplus_style_classes_css();
-		}
-
 		// Colour Modes (8d): each mode re-binds the palette / surface variables for :root[data-fw-mode], .fw-mode-{slug}
 		// and (the Dark mode) the visitor's toggle or device setting. After the tokens, before the site's Custom CSS.
 		if ( function_exists( 'unysonplus_color_modes_css' ) ) {
@@ -1967,13 +1962,12 @@ if ( ! function_exists( 'unysonplus_preset_css_hash' ) ) :
 	 */
 	function unysonplus_preset_css_hash() {
 		$inputs = array(
-			'schema'    => 28, // 28: Classes (8f); // 26-27: Colour Modes (8d), palette colours in preset CSS as var(); // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
+			'schema'    => 29, // 29: removed the generic Classes (8f) system; // 26-27: Colour Modes (8d), palette colours in preset CSS as var(); // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
 			'pretty'    => defined( 'WP_DEBUG' ) && WP_DEBUG,
 			'global'    => (string) apply_filters( 'unysonplus_global_css', '' ),
 			'fonts'     => function_exists( 'unysonplus_get_font_size_presets' )    ? unysonplus_get_font_size_presets()    : array(),
 			'colors'    => function_exists( 'unysonplus_get_color_presets' )        ? unysonplus_get_color_presets()        : array(),
 			'modes'     => function_exists( 'unysonplus_get_color_modes' )          ? unysonplus_get_color_modes()          : array(),
-			'classes'   => function_exists( 'unysonplus_get_style_classes' )        ? unysonplus_get_style_classes()        : array(),
 			'btn_color' => function_exists( 'unysonplus_get_button_color_presets' ) ? unysonplus_get_button_color_presets() : array(),
 			'border'    => function_exists( 'unysonplus_get_border_presets' )       ? unysonplus_get_border_presets()       : array(),
 			'table'     => function_exists( 'unysonplus_get_table_presets' )        ? unysonplus_get_table_presets()        : array(),
