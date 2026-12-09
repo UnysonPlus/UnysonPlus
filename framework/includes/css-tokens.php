@@ -352,20 +352,17 @@ if ( ! function_exists( 'unysonplus_build_presets_css_string' ) ) :
 		};
 		if ( is_array( $font_sizes ) ) {
 			foreach ( $font_sizes as $entry ) {
-				// Resolve the target selector: an explicit class (e.g. Bootstrap
-				// `display-1`) or a `.font-{slug}` derived from the style name.
-				if ( ! empty( $entry['class'] ) ) {
-					$class_literal = preg_replace( '/[^a-zA-Z0-9_-]/', '', trim( $entry['class'] ) );
-					if ( $class_literal === '' ) { continue; }
-					$slug     = strtolower( $class_literal );
-					$selector = '.' . $class_literal;
-				} elseif ( ! empty( $entry['name'] ) ) {
-					$slug = trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( $entry['name'] ) ), '-' );
-					if ( $slug === '' ) { continue; }
-					$selector = ".font-{$slug}";
-				} else {
+				// Every Text Style's class is a `.font-{slug}` derived from its name
+				// (the chip beside the Name field shows it). A legacy `class` key
+				// from before the literal-class override was removed is ignored.
+				if ( empty( $entry['name'] ) ) {
 					continue;
 				}
+				$slug = trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( $entry['name'] ) ), '-' );
+				if ( $slug === '' ) {
+					continue;
+				}
+				$selector = ".font-{$slug}";
 
 				$decls = array();
 
@@ -1962,7 +1959,7 @@ if ( ! function_exists( 'unysonplus_preset_css_hash' ) ) :
 	 */
 	function unysonplus_preset_css_hash() {
 		$inputs = array(
-			'schema'    => 29, // 29: removed the generic Classes (8f) system; // 26-27: Colour Modes (8d), palette colours in preset CSS as var(); // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
+			'schema'    => 30, // 30: Text Styles always emit .font-{slug} (removed the literal Class override); // 29: removed the generic Classes (8f) system; // 26-27: Colour Modes (8d), palette colours in preset CSS as var(); // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
 			'pretty'    => defined( 'WP_DEBUG' ) && WP_DEBUG,
 			'global'    => (string) apply_filters( 'unysonplus_global_css', '' ),
 			'fonts'     => function_exists( 'unysonplus_get_font_size_presets' )    ? unysonplus_get_font_size_presets()    : array(),

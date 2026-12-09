@@ -7,12 +7,12 @@ if ( ! function_exists( 'unysonplus_default_font_size_presets' ) ) :
 	function unysonplus_default_font_size_presets() {
 		/** Filters the built-in default font-size presets (Display 1-5, Lead) before user overrides apply. */
 		return apply_filters( 'unysonplus_default_font_size_presets', array(
-			array( 'name' => 'Display 1', 'size' => array( 'value' => '96', 'unit' => 'px' ), 'class' => 'display-1' ),
-			array( 'name' => 'Display 2', 'size' => array( 'value' => '88', 'unit' => 'px' ), 'class' => 'display-2' ),
-			array( 'name' => 'Display 3', 'size' => array( 'value' => '72', 'unit' => 'px' ), 'class' => 'display-3' ),
-			array( 'name' => 'Display 4', 'size' => array( 'value' => '56', 'unit' => 'px' ), 'class' => 'display-4' ),
-			array( 'name' => 'Display 5', 'size' => array( 'value' => '48', 'unit' => 'px' ), 'class' => 'display-5' ),
-			array( 'name' => 'Lead',      'size' => array( 'value' => '22', 'unit' => 'px' ), 'class' => 'lead' ),
+			array( 'name' => 'Display 1', 'size' => array( 'value' => '96', 'unit' => 'px' ) ),
+			array( 'name' => 'Display 2', 'size' => array( 'value' => '88', 'unit' => 'px' ) ),
+			array( 'name' => 'Display 3', 'size' => array( 'value' => '72', 'unit' => 'px' ) ),
+			array( 'name' => 'Display 4', 'size' => array( 'value' => '56', 'unit' => 'px' ) ),
+			array( 'name' => 'Display 5', 'size' => array( 'value' => '48', 'unit' => 'px' ) ),
+			array( 'name' => 'Lead',      'size' => array( 'value' => '22', 'unit' => 'px' ) ),
 		) );
 	}
 endif;
