@@ -728,7 +728,6 @@ return array(
 	'/extensions/live-editor/static/css/live-editor.css',
 	'/extensions/live-editor/static/js/live-editor-anim.js',
 	'/extensions/live-editor/static/js/live-editor-checklist.js',
-	'/extensions/live-editor/static/js/live-editor-classes.js',
 	'/extensions/live-editor/static/js/live-editor-collab.js',
 	'/extensions/live-editor/static/js/live-editor-frame.js',
 	'/extensions/live-editor/static/js/live-editor-ixtl.js',

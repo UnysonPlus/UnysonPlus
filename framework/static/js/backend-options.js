@@ -217,30 +217,134 @@ jQuery(document).ready(function($){
 			return def ? { options: def.options, values: modal.get('values') || {} } : null;
 		}
 
-		function loadRemoteTab($panel) {
-			if (!$panel || !$panel.length || !$panel.attr(attr) || $panel.data('fwTabLoading')) return;
+		/**
+		 * Background preload. Once the first tab is shown and the browser is
+		 * idle, ONE request fetches the whole panel (every tab built); each
+		 * remote tab then fills from it, so a click opens at once. One request
+		 * rather than one per tab: on most hosts WordPress start-up is the
+		 * larger part of a request's time.
+		 */
+		function fullPanelFor($form) {
+			var promise = $form.data('fwFullPanel');
 
+			if (promise) return promise;
+
+			var modal = $form.data('modal');
+
+			if (!modal) return null;
+
+			var deferred = jQuery.Deferred();
+
+			$form.data('fwFullPanel', deferred.promise());
+
+			fw.options.fetchHtml(modal.get('options'), modal.get('values') || {})
+				.done(function (html) {
+					try {
+						// A detached document is inert: its scripts and images do not load.
+						var doc = document.implementation.createHTMLDocument('');
+						doc.body.innerHTML = html;
+						deferred.resolve(doc);
+					} catch (e) {
+						deferred.reject(e);
+					}
+				})
+				.fail(function (error) { deferred.reject(error); });
+
+			return deferred.promise();
+		}
+
+		function tabHtmlFrom(doc, tabId) {
+			var el = doc.getElementById('fw-options-tab-' + tabId);
+
+			if (!el) return null;
+
+			return el.hasAttribute('data-fw-tab-html') ? el.getAttribute('data-fw-tab-html') : el.innerHTML;
+		}
+
+		function schedulePreload($form) {
+			if (!$form.length || $form.data('fwFullPanel') || $form.data('fwPreloadScheduled')) return;
+
+			$form.data('fwPreloadScheduled', true);
+
+			var run = function () {
+				if (!$form.closest('body').length || !$form.find('[' + attr + ']').length) return;
+
+				var promise = fullPanelFor($form);
+
+				if (promise) promise.fail(function () {
+					// Let the per-tab fetch take over.
+					$form.removeData('fwFullPanel');
+				});
+			};
+
+			// Wait for the first tab's scripts to settle, then use idle time.
+			setTimeout(function () {
+				if (window.requestIdleCallback) {
+					window.requestIdleCallback(run, { timeout: 1500 });
+				} else {
+					run();
+				}
+			}, 300);
+		}
+
+		function fillPanel($panel, html) {
+			$panel.removeAttr(attr + ' data-fw-tab-ids').removeData('fwTabLoading').html(html);
+			fwEvents.trigger('fw:options:init', { $elements: $panel, lazyTabsUpdated: true });
+		}
+
+		function fetchSingleTab($panel) {
 			var req = requestFor($panel);
 
-			if (!req) return;
-
-			$panel.data('fwTabLoading', true)
-				.html('<div class="fw-options-tab-loading" style="padding:40px;text-align:center;"><span class="spinner is-active" style="float:none;margin:0;"></span></div>');
+			if (!req) {
+				$panel.removeData('fwTabLoading').empty();
+				return;
+			}
 
 			fw.options.fetchHtml(req.options, req.values, { remote_tabs: true })
-				.done(function (html) {
-					$panel.removeAttr(attr + ' data-fw-tab-ids').removeData('fwTabLoading').html(html);
-					fwEvents.trigger('fw:options:init', { $elements: $panel, lazyTabsUpdated: true });
-				})
+				.done(function (html) { fillPanel($panel, html); })
 				.fail(function (error) {
 					$panel.removeData('fwTabLoading')
 						.html('<p class="fw-text-danger" style="padding:20px;">' + String(error) + '</p>');
 				});
 		}
 
+		function loadRemoteTab($panel) {
+			if (!$panel || !$panel.length || !$panel.attr(attr) || $panel.data('fwTabLoading')) return;
+
+			var tabId = $panel.attr(attr),
+				$form = $panel.closest('form'),
+				// Opened before the preload began: begin it now and wait on it,
+				// rather than a one-tab request with the preload racing behind it.
+				full = $form.data('fwFullPanel') || fullPanelFor($form);
+
+			$panel.data('fwTabLoading', true)
+				.html('<div class="fw-options-tab-loading" style="padding:40px;text-align:center;"><span class="spinner is-active" style="float:none;margin:0;"></span></div>');
+
+			if (!full) {
+				fetchSingleTab($panel);
+				return;
+			}
+
+			full.done(function (doc) {
+				var html = tabHtmlFrom(doc, tabId);
+
+				if (html === null) {
+					fetchSingleTab($panel);
+				} else {
+					fillPanel($panel, html);
+				}
+			}).fail(function () {
+				fetchSingleTab($panel);
+			});
+		}
+
 		fwEvents.on('fw:options:init', function (data) {
 			data.$elements.find('.fw-options-tabs-wrapper:not(.fw-remote-tabs-bound)').each(function () {
 				var $wrapper = $(this).addClass('fw-remote-tabs-bound');
+
+				if ($wrapper.find('[' + attr + ']').length) {
+					schedulePreload($wrapper.closest('form'));
+				}
 
 				$wrapper.on('tabsactivate', function (e, ui) {
 					if (ui && ui.newPanel && $(e.target).is($wrapper)) {
@@ -252,7 +356,7 @@ jQuery(document).ready(function($){
 				$wrapper.children('.fw-options-tabs-list').on('mouseenter', 'a', function () {
 					var $panel = $wrapper.find(this.getAttribute('href')).first();
 
-					if ($panel.attr(attr) && !$panel.data('fwTabLoading')) {
+					if ($panel.attr(attr) && !$panel.data('fwTabLoading') && !$panel.closest('form').data('fwFullPanel')) {
 						var req = requestFor($panel);
 						if (req) fw.options.fetchHtml.prefetch(req.options, req.values, { remote_tabs: true });
 					}
