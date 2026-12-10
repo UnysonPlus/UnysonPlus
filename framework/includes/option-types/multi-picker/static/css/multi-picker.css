@@ -64,6 +64,22 @@
 	padding-bottom: 10px;
 }
 
+/*
+ * Borderless multi-picker nested inside a responsive option: the responsive
+ * panel is already the row's content area (no 20px side padding), but the
+ * picker (and any revealed choice sub-options) still render as full option
+ * rows that carry the default 20px horizontal padding, so the picker sits
+ * inset 20px past its plain-select siblings (e.g. Position vs Overflow). Zero
+ * that horizontal padding here so the picker aligns flush. Scoped to the
+ * responsive panels, so the 124 top-level borderless multi-pickers — whose
+ * 20px inset correctly aligns them with their sibling rows — are untouched.
+ */
+.fw-option-responsive-panels .fw-option-type-multi-picker-without-borders > .picker-group > .fw-backend-option,
+.fw-option-responsive-panels .fw-option-type-multi-picker-without-borders > .choice-group > .fw-backend-option {
+	padding-left: 0;
+	padding-right: 0;
+}
+
 /* tabs fixes */
 
 .fw-option-type-multi-picker > .choice-group .fw-options-tabs-wrapper > .fw-options-tabs-list,

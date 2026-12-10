@@ -68,3 +68,5 @@
 	display: block;
 	width: 100%;
 }
+/* An SVG with only a viewBox has no intrinsic size, so width:auto drew it 0px wide. */
+.fw-option-type-upload.images-only .thumb img[src$=".svg"],.fw-option-type-upload.images-only .thumb img[src*=".svg?"]{width:240px;max-width:100%;min-height:60px}
