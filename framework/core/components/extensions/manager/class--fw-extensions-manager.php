@@ -286,12 +286,19 @@ final class _FW_Extensions_Manager
 					unset( $available['backups'] );
 				}
 
-				// Upstream Unyson retired these. `learning` is NOT retired here — it is
-				// actively maintained as UnysonPlus/UnysonPlus-Learning-Extension and is
-				// bundled with the plugin, so leaving it on this list hid it from the
-				// Extensions manager entirely (it is unset unless already installed or
-				// declared in the theme's supported_extensions).
-				foreach ( array( 'backup', 'styling' ) as $obsolete_extension ) {
+				// Retired, obsolete extensions: hidden from the manager for new installs,
+				// but still available if already installed or declared in the theme's
+				// supported_extensions (so existing sites are never broken).
+				//   - backup / styling: retired upstream by Unyson.
+				//   - analytics: only pastes a Universal Analytics (UA-XXXXX-X) code, a
+				//     format Google shut off in July 2023, and is superseded by the
+				//     Visitor Insights extension.
+				//   - social: only a credentials connector for Facebook Graph API v2.2 and
+				//     the old Twitter OAuth, both long-removed external APIs.
+				// `learning` is NOT retired here — it is actively maintained as
+				// UnysonPlus/UnysonPlus-Learning-Extension and is bundled with the plugin,
+				// so leaving it on this list hid it from the Extensions manager entirely.
+				foreach ( array( 'backup', 'styling', 'analytics', 'social' ) as $obsolete_extension ) {
 					if (
 						! isset( $supported_extensions[ $obsolete_extension ] )
 						&&
