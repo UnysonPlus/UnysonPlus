@@ -491,6 +491,8 @@ return array(
 	'/extensions/animation-engine/shortcodes/particle-effects/static/js/particle-effects.js',
 	'/extensions/animation-engine/shortcodes/rive/static/css/rive.css',
 	'/extensions/animation-engine/shortcodes/rive/static/js/rive.js',
+	'/extensions/animation-engine/shortcodes/shade-picker/static/css/shade-picker.css',
+	'/extensions/animation-engine/shortcodes/shade-picker/static/js/shade-picker.js',
 	'/extensions/animation-engine/shortcodes/studio-scene/static/css/studio-scene-admin.css',
 	'/extensions/animation-engine/shortcodes/studio-scene/static/js/studio-scene-admin.js',
 	'/extensions/animation-engine/shortcodes/studio-scene/static/js/vendor/scene-3d.js',
