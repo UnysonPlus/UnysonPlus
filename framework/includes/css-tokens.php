@@ -1767,6 +1767,9 @@ if ( ! function_exists( 'unysonplus_build_presets_css_string' ) ) :
 				$value = $entry['size'];
 				$var   = "var(--gap-{$slug})";
 
+				// A gap of plain 0 needs its unit: the span-width calc() multiplies it, and calc() refuses `100% - 0 * …`,
+				// so every Width inside a Gap 0 box was ignored.
+				if ( is_numeric( $value ) && 0.0 === (float) $value ) { $value = '0px'; }
 				$tokens[ "--gap-{$slug}" ] = $value;
 				$valid_slugs[ $slug ]      = true;
 
@@ -1959,7 +1962,7 @@ if ( ! function_exists( 'unysonplus_preset_css_hash' ) ) :
 	 */
 	function unysonplus_preset_css_hash() {
 		$inputs = array(
-			'schema'    => 30, // 30: Text Styles always emit .font-{slug} (removed the literal Class override); // 29: removed the generic Classes (8f) system; // 26-27: Colour Modes (8d), palette colours in preset CSS as var(); // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
+			'schema'    => 31, // 31: a gap of 0 carries its unit (--gap-0:0px); 30: Text Styles always emit .font-{slug} (removed the literal Class override); // 29: removed the generic Classes (8f) system; // 26-27: Colour Modes (8d), palette colours in preset CSS as var(); // bumped: corner smoothing (7c) on the image-style base rule, Text Style typography controls (7b), wide-gamut colour block (7d)
 			'pretty'    => defined( 'WP_DEBUG' ) && WP_DEBUG,
 			'global'    => (string) apply_filters( 'unysonplus_global_css', '' ),
 			'fonts'     => function_exists( 'unysonplus_get_font_size_presets' )    ? unysonplus_get_font_size_presets()    : array(),
