@@ -67,6 +67,10 @@ class Fw_Option_Type_Background_Pro extends FW_Option_Type {
 					'mute'         => 'yes',
 					'playsinline'  => 'yes',
 					'allow_interaction' => 'no',
+					// How an uploaded video arrives: 'auto' (play as soon as possible), 'progress' (poster, progress
+					// ring, then play) or 'click' (poster, progress ring, then a play button).
+					'loading'          => 'auto',
+					'control_position' => 'bottom-right',
 					// Positioning of the video layer. 'scroll' (default) = the normal contained
 					// background that scrolls with its box. 'fixed' = a viewport-pinned backdrop
 					// (`position:fixed`, full-viewport, behind content) — the video analog of the
@@ -491,6 +495,32 @@ class Fw_Option_Type_Background_Pro extends FW_Option_Type {
 						'right-choice' => array( 'value' => 'yes', 'label' => __( 'Yes', 'fw' ) ),
 					), $id_prefix, $name_prefix );
 
+					$this->_render_sub( 'video/loading', array(
+						'type'    => 'select',
+						'label'   => __( 'Loading', 'fw' ),
+						'desc'    => __( 'For large hero videos: show the Poster first and download the video only after the rest of the page has loaded, with a small progress ring. Works with the uploaded MP4 / WebM files, not with an External Video URL or the Fixed position.', 'fw' ),
+						'help'    => __( 'The ring becomes a play / pause button once the video is ready. Visitors who ask for reduced motion or data saving always get the poster with a play button, and nothing is downloaded until they press it. Set a Poster, or the section stays empty while the video loads.', 'fw' ),
+						'value'   => fw_akg( 'video/loading', $value, 'auto' ),
+						'choices' => array(
+							'auto'     => __( 'Play as soon as possible', 'fw' ),
+							'progress' => __( 'Poster and progress, then play', 'fw' ),
+							'click'    => __( 'Poster and progress, then a play button', 'fw' ),
+						),
+					), $id_prefix, $name_prefix );
+
+					$this->_render_sub( 'video/control_position', array(
+						'type'    => 'select',
+						'label'   => __( 'Button position', 'fw' ),
+						'desc'    => __( 'Where the progress ring and play / pause button sit. Used when Loading shows a poster first.', 'fw' ),
+						'value'   => fw_akg( 'video/control_position', $value, 'bottom-right' ),
+						'choices' => array(
+							'bottom-right'  => __( 'Bottom right', 'fw' ),
+							'bottom-left'   => __( 'Bottom left', 'fw' ),
+							'bottom-center' => __( 'Bottom center', 'fw' ),
+							'center'        => __( 'Center', 'fw' ),
+						),
+					), $id_prefix, $name_prefix );
+
 					// Positioning — the value the Site Converter stores for a page-wide backdrop (`fixed`) and the
 					// theme's site-background renderer keys on. It MUST have a control: without one the form never
 					// posted `video[position]`, get_value_from_input() fell back to `scroll` on EVERY save, and the
@@ -705,6 +735,14 @@ class Fw_Option_Type_Background_Pro extends FW_Option_Type {
 		// Video positioning: 'scroll' (contained, default) or 'fixed' (viewport-pinned backdrop).
 		if ( isset( $input_value['video']['position'] ) ) {
 			$out['video']['position'] = ( 'fixed' === $input_value['video']['position'] ) ? 'fixed' : 'scroll';
+		}
+		foreach ( array(
+			'loading'          => array( 'auto', 'progress', 'click' ),
+			'control_position' => array( 'bottom-right', 'bottom-left', 'bottom-center', 'center' ),
+		) as $k => $allowed ) {
+			if ( isset( $input_value['video'][ $k ] ) && in_array( $input_value['video'][ $k ], $allowed, true ) ) {
+				$out['video'][ $k ] = $input_value['video'][ $k ];
+			}
 		}
 		$out['video']['enabled'] = (
 			! empty( $out['video']['external_url'] )

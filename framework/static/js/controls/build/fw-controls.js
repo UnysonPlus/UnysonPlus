@@ -2716,7 +2716,9 @@
       autoplay: "yes",
       mute: "yes",
       playsinline: "yes",
-      allow_interaction: "no"
+      allow_interaction: "no",
+      loading: "auto",
+      control_position: "bottom-right"
     },
     overlay: { color: "", gradient: { type: "linear", angle: 90, stops: [] } },
     advanced: []
@@ -2899,7 +2901,37 @@
         { label: "Fallback image", images_only: true },
         current.video.fallback,
         (next) => setLayer("video", { fallback: next })
-      ), sw("video", "loop", "Loop"), sw("video", "autoplay", "Autoplay"), sw("video", "mute", "Mute"), sw("video", "playsinline", "Play inline"), sw("video", "allow_interaction", "Allow interaction")),
+      ), sw("video", "loop", "Loop"), sw("video", "autoplay", "Autoplay"), sw("video", "mute", "Mute"), sw("video", "playsinline", "Play inline"), sw("video", "allow_interaction", "Allow interaction"), /* @__PURE__ */ wp.element.createElement(
+        SelectControl9,
+        {
+          label: "Loading",
+          help: "For large videos: the poster shows first and the file downloads after the page, with a progress ring. Uploaded files only.",
+          value: current.video.loading,
+          options: [
+            { value: "auto", label: "Play as soon as possible" },
+            { value: "progress", label: "Poster and progress, then play" },
+            { value: "click", label: "Poster and progress, then a play button" }
+          ],
+          onChange: (next) => setLayer("video", { loading: next }),
+          __next40pxDefaultSize: true,
+          __nextHasNoMarginBottom: true
+        }
+      ), current.video.loading !== "auto" && /* @__PURE__ */ wp.element.createElement(
+        SelectControl9,
+        {
+          label: "Button position",
+          value: current.video.control_position,
+          options: [
+            { value: "bottom-right", label: "Bottom right" },
+            { value: "bottom-left", label: "Bottom left" },
+            { value: "bottom-center", label: "Bottom center" },
+            { value: "center", label: "Center" }
+          ],
+          onChange: (next) => setLayer("video", { control_position: next }),
+          __next40pxDefaultSize: true,
+          __nextHasNoMarginBottom: true
+        }
+      )),
       shows("overlay") && /* @__PURE__ */ wp.element.createElement(PanelBody, { title: "Overlay", initialOpen: false }, child(
         "rgba-color-picker",
         { label: "Tint" },
