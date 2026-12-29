@@ -28,6 +28,27 @@
 	 *
 	 * @param {jQuery} $group The .choice-group carrying data-options-schema.
 	 */
+	var sharedSchemas = {};
+
+	/**
+	 * @param {string} key
+	 * @param {jQuery} $group
+	 * @return {Object|null} the options of a shared lazy schema
+	 */
+	function sharedSchema(key, $group) {
+		if (sharedSchemas[key]) { return sharedSchemas[key]; }
+		var sel = 'script.fw-mp-shared-schema[data-key="' + String(key).replace(/[^a-f0-9]/g, '') + '"]',
+			$s = $group.closest('.upw-anim-stack').find(sel);
+		if (!$s.length) { $s = $(sel); }
+		if (!$s.length) { return null; }
+		try {
+			sharedSchemas[key] = JSON.parse($s.first().text());
+		} catch (e) {
+			return null;
+		}
+		return sharedSchemas[key];
+	}
+
 	function fetchChoiceOptions($group) {
 		var raw = $group.attr('data-options-schema');
 
@@ -44,6 +65,17 @@
 		} catch (e) {
 			window.console && console.error('[multi-picker] bad lazy schema', e);
 			return;
+		}
+
+		// Shared schema (see multi-picker::lazy_scope_begin): the options sit once in a
+		// <script class="fw-mp-shared-schema"> beside the pickers that use them.
+		if (schema && schema.optionsRef && !schema.options) {
+			schema.options = sharedSchema(schema.optionsRef, $group);
+			if (!schema.options) {
+				$group.attr('data-options-schema', raw);
+				window.console && console.error('[multi-picker] shared schema not found', schema.optionsRef);
+				return;
+			}
 		}
 
 		fw.lazyChoices.pending++;

@@ -3,6 +3,36 @@
 class FW_Option_Type_Multi_Picker extends FW_Option_Type
 {
 	/**
+	 * Shared `lazy_choices` schemas, while a container renders several copies of the same picker
+	 * (the Animations tab's twelve Background slots carried the same ~170 KB of choice schemas
+	 * twelve times). Inside a scope each distinct schema is kept here once and the choice groups
+	 * carry only `optionsRef`; the container prints the kept schemas with lazy_scope_scripts().
+	 * Outside a scope nothing changes.
+	 *
+	 * @var array[] stack of open scopes, each key => options JSON
+	 */
+	private static $lazy_scopes = array();
+
+	/** Start sharing lazy schemas until lazy_scope_end(). Scopes may nest. */
+	public static function lazy_scope_begin() {
+		self::$lazy_scopes[] = array();
+	}
+
+	/** @return array key => options JSON kept since the matching lazy_scope_begin(). */
+	public static function lazy_scope_end() {
+		return self::$lazy_scopes ? (array) array_pop( self::$lazy_scopes ) : array();
+	}
+
+	/** The kept schemas as inert JSON blocks, to print in the same markup as the pickers. */
+	public static function lazy_scope_scripts( array $kept ) {
+		$out = '';
+		foreach ( $kept as $key => $json ) {
+			$out .= '<script type="application/json" class="fw-mp-shared-schema" data-key="' . esc_attr( $key ) . '">' . $json . '</script>';
+		}
+		return $out;
+	}
+
+	/**
 	 * @internal
 	 */
 	public function _get_backend_width_type()
@@ -215,11 +245,19 @@ class FW_Option_Type_Multi_Picker extends FW_Option_Type
 				 * are small enough not to care.
 				 */
 				if ( ! empty( $option['lazy_choices'] ) ) {
-					$options_array[$group_id]['attr']['data-options-schema'] = json_encode( array(
+					$schema = array(
 						'options' => $options_array[$group_id]['options'],
 						'values'  => is_array( $data['value'] ) ? $data['value'] : array(),
 						'data'    => $group_data,
-					) );
+					);
+					if ( self::$lazy_scopes ) {
+						$json = json_encode( $schema['options'], JSON_HEX_TAG | JSON_HEX_AMP );
+						$key  = md5( $json );
+						self::$lazy_scopes[ count( self::$lazy_scopes ) - 1 ][ $key ] = $json;
+						unset( $schema['options'] );
+						$schema['optionsRef'] = $key;
+					}
+					$options_array[$group_id]['attr']['data-options-schema'] = json_encode( $schema );
 
 					// Same as the eager path below: empty the group so the final
 					// render_options() does not emit these options after all.
