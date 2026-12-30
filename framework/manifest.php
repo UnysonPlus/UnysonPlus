@@ -2,7 +2,7 @@
 
 $manifest = array();
 $manifest['name'] = __('Unyson+', 'fw');
-$manifest['version']    = '3.1.5';
+$manifest['version']    = '3.1.6';
 
 /**
  * Changelog
